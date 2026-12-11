@@ -6,26 +6,10 @@ A community-driven burger laboratory where users create burgers and the communit
 
 ## Tech Stack
 
-- **React** (functional components)
+- **React**
 - **TypeScript**
 - **Vite**
 - **Custom CSS** (CSS modules + global styles)
-- **Framer Motion** (burger builder animations)
-
-No UI component libraries, Redux, React Router, or Next.js.
-
-
-## Development Guidelines
-
-This project follows simple, student-friendly frontend practices:
-
-- Prefer readability and simplicity over advanced patterns
-- Use functional components, TypeScript, `useState`, `useEffect`, and props
-- Avoid Redux, complex state libraries, and over-abstraction
-- Keep components small with a single responsibility
-- UI should look modern and professional
-
-Full rules are saved in `.cursor/rules/frontend-standards.mdc` for future development.
 
 ## Getting Started
 
