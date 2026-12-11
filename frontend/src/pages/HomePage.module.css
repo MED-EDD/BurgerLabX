@@ -1,0 +1,84 @@
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(160deg, rgba(26, 26, 31, 0.88), rgba(26, 26, 31, 0.65)),
+    url('/images/hero-lab.svg') center / cover no-repeat;
+  color: var(--white);
+}
+
+.heroOverlay {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 80%, rgba(249, 115, 22, 0.12), transparent 40%),
+    radial-gradient(circle at 80% 20%, rgba(34, 197, 94, 0.08), transparent 40%);
+  pointer-events: none;
+}
+
+.heroContent {
+  position: relative;
+  width: min(var(--max-width), 100% - 2rem);
+  margin: 0 auto;
+  padding: 2rem 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.heroContent a:first-child {
+  color: var(--white);
+}
+
+.heroTitle {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 800;
+  line-height: 1.08;
+  max-width: 700px;
+  letter-spacing: -0.02em;
+}
+
+.heroSubtitle {
+  font-size: 1.15rem;
+  color: var(--gray-200);
+  max-width: 540px;
+  line-height: 1.65;
+}
+
+.cta {
+  margin-top: 0.75rem;
+  padding: 0.9rem 1.75rem;
+  font-size: 1rem;
+}
+
+.topBurgers {
+  padding-top: 3rem;
+}
+
+.sectionSubtitle {
+  color: var(--gray-600);
+  margin-bottom: 2rem;
+  max-width: 520px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .heroContent {
+    align-items: center;
+    text-align: center;
+  }
+
+  .heroTitle,
+  .heroSubtitle {
+    max-width: 100%;
+  }
+}

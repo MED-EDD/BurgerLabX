@@ -1,0 +1,90 @@
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 1.5rem;
+}
+
+.account,
+.orders {
+  padding: 1.5rem;
+}
+
+.account h2,
+.orders h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.info {
+  margin: 0 0 1.5rem;
+}
+
+.info div {
+  margin-bottom: 1rem;
+}
+
+.info dt {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gray-400);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.info dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+  color: var(--gray-900);
+}
+
+.placeholder {
+  font-size: 0.85rem;
+  color: var(--gray-400);
+  margin-bottom: 1rem;
+}
+
+.orderList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.orderItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  background: var(--gray-50);
+  border-radius: 8px;
+  gap: 1rem;
+}
+
+.orderId {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--gray-400);
+  margin-top: 0.15rem;
+}
+
+.orderMeta {
+  text-align: right;
+  font-size: 0.85rem;
+  color: var(--gray-600);
+}
+
+.orderTotal {
+  display: block;
+  font-weight: 700;
+  color: var(--orange);
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 768px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}

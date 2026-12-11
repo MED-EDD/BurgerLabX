@@ -1,0 +1,35 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.image {
+  width: auto;
+  height: 5rem;
+  max-width: none;
+  object-fit: contain;
+}
+
+.logo:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 4px;
+}
+
+.light .image {
+  height: 13rem;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+}
+
+@media (max-width: 480px) {
+  .image {
+    height: 4rem;
+  }
+
+  .light .image {
+    height: 10rem;
+  }
+}

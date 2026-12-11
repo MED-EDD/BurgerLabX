@@ -1,0 +1,58 @@
+.footer {
+  background: var(--gray-900);
+  color: var(--gray-200);
+  padding: 2.5rem 0 1.5rem;
+  margin-top: auto;
+}
+
+.inner {
+  width: min(var(--max-width), 100% - 2rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.brand :global(button) {
+  color: var(--white);
+}
+
+.tagline {
+  max-width: 28rem;
+  font-size: 0.95rem;
+  color: var(--gray-400);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.links button {
+  font-size: 0.9rem;
+  color: var(--gray-200);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.2s;
+}
+
+.links button:hover {
+  color: var(--orange);
+}
+
+.copy {
+  font-size: 0.8rem;
+  color: var(--gray-600);
+  padding-top: 1rem;
+  border-top: 1px solid var(--gray-800);
+}
