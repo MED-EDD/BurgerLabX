@@ -8,7 +8,7 @@ export const products: Product[] = [
       'A premium classic burger with a modern edge. Balanced, juicy, and clean.',
     ingredients: ['Brioche bun', 'Beef patty', 'Cheddar', 'Lab sauce', 'Pickles'],
     price: 8.9,
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     category: 'burger',
   },
   {
@@ -18,7 +18,7 @@ export const products: Product[] = [
       'Fresh and bright. A lighter build that still feels like a real burger.',
     ingredients: ['Potato bun', 'Chicken patty', 'Swiss', 'Herb mayo', 'Lettuce'],
     price: 9.4,
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     category: 'burger',
   },
   {
@@ -27,7 +27,7 @@ export const products: Product[] = [
     description: 'Spicy, smoky, and bold. Handle with care.',
     ingredients: ['Sesame bun', 'Beef patty', 'Pepper jack', 'Chipotle', 'Jalapeño'],
     price: 9.7,
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     category: 'burger',
   },
   {
@@ -36,7 +36,7 @@ export const products: Product[] = [
     description: 'Crispy fries with a light seasoning. Classic side.',
     ingredients: ['Potato', 'Sea salt'],
     price: 3.2,
-    image: '/images/side-fries.svg',
+    image: '/images/samples/side-fries.svg',
     category: 'side',
   },
   {
@@ -45,7 +45,7 @@ export const products: Product[] = [
     description: 'Chilled citrus soda. Clean, fizzy, refreshing.',
     ingredients: ['Sparkling water', 'Citrus'],
     price: 2.4,
-    image: '/images/drink-soda.svg',
+    image: '/images/samples/drink-soda.svg',
     category: 'drink',
   },
 ]

@@ -1,4 +1,5 @@
 import type { Ingredient } from '../types/Ingredient'
+import { getIngredientImage } from '../data/ingredients'
 import styles from './IngredientSelector.module.css'
 
 interface IngredientSelectorProps {
@@ -48,7 +49,7 @@ export function IngredientSelector({
               className={`${styles.option} ${isSelected ? styles.selected : ''}`}
               onClick={() => handleSelect(item.id)}
             >
-              <img src={item.image} alt="" className={styles.image} />
+              <img src={getIngredientImage(item.id, item.image)} alt="" className={styles.image} />
               <span className={styles.name}>{item.name}</span>
               <span className={styles.price}>+${item.price.toFixed(2)}</span>
               {item.tags && item.tags.length > 0 && (

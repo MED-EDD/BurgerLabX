@@ -14,7 +14,7 @@ export function Logo({ light = false, onNavigate }: LogoProps) {
       onClick={() => onNavigate?.('home')}
       aria-label="BurgerLabX home"
     >
-      <img src="/images/logo-transparent.png" alt="BurgerLabX" className={styles.image} />
+      <img src="/images/logo.png" alt="BurgerLabX" className={styles.image} />
     </button>
   )
 }

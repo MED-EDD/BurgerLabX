@@ -10,14 +10,74 @@ interface RequestOptions {
   token?: string
 }
 
-// TODO: Restore when backend integration is available.
-// Default was: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8883'
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8883'
+).replace(/\/+$/, '')
 
-/** Throws until a real backend is wired. Keeps call sites type-safe. */
+/** Keeps API errors in the same result shape as successful responses. */
 function notImplemented(methodName: string): never {
   throw new Error(
     `${methodName} is not implemented yet. Backend integration is pending.`,
   )
+}
+
+function getErrorMessage(body: string, status: number): string {
+  if (!body) return `Request failed with status ${status}`
+
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (typeof parsed === 'object' && parsed !== null) {
+      const errorBody = parsed as Record<string, unknown>
+      for (const key of ['detail', 'message', 'title', 'error']) {
+        const value = errorBody[key]
+        if (typeof value === 'string' && value.trim()) return value
+      }
+    }
+  } catch {
+    return body
+  }
+
+  return body
+}
+
+async function requestJson<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<ApiResult<T>> {
+  try {
+    const headers = new Headers({ Accept: 'application/json' })
+    if (options.body !== undefined) {
+      headers.set('Content-Type', 'application/json')
+    }
+    if (options.token) {
+      headers.set('Authorization', `Bearer ${options.token}`)
+    }
+
+    const response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    })
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        message: getErrorMessage(await response.text(), response.status),
+        status: response.status,
+      }
+    }
+
+    if (response.status === 204) {
+      return { ok: true, data: undefined as T }
+    }
+
+    return { ok: true, data: (await response.json()) as T }
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : 'Network request failed',
+    }
+  }
 }
 
 export interface LoginRequest {
@@ -74,15 +134,10 @@ export interface CustomBurger {
   status: string
 }
 
-/**
- * API layer prepared for future backend integration.
- * Methods keep their original signatures but do not perform HTTP calls yet.
- */
+/** API methods retain one shared request boundary and typed result shape. */
 export const api = {
-  // TODO: Reintroduce shared fetch helper when backend is available.
-  request: async <T>(_path: string, _options: RequestOptions = {}): Promise<ApiResult<T>> => {
-    notImplemented('request')
-  },
+  request: <T>(path: string, options: RequestOptions = {}): Promise<ApiResult<T>> =>
+    requestJson<T>(path, options),
 
   // Auth
   login: async (_credentials: LoginRequest): Promise<ApiResult<LoginResponse>> => {
@@ -121,29 +176,29 @@ export const api = {
   },
 
   // Ingredients
-  getIngredients: async (_type?: string): Promise<ApiResult<Ingredient[]>> => {
-    // TODO: GET /ingredients
-    notImplemented('getIngredients')
+  getIngredients: (type?: string): Promise<ApiResult<Ingredient[]>> => {
+    const query = type ? `?type=${encodeURIComponent(type)}` : ''
+    return requestJson<Ingredient[]>(`/api/ingredients${query}`)
   },
-  getIngredient: async (_id: string): Promise<ApiResult<Ingredient>> => {
-    // TODO: GET /ingredients/:id
-    notImplemented('getIngredient')
-  },
-  createIngredient: async (_ingredient: Ingredient): Promise<ApiResult<Ingredient>> => {
-    // TODO: POST /ingredients
-    notImplemented('createIngredient')
-  },
-  updateIngredient: async (
-    _id: string,
-    _ingredient: Ingredient,
-  ): Promise<ApiResult<Ingredient>> => {
-    // TODO: PUT /ingredients/:id
-    notImplemented('updateIngredient')
-  },
-  deleteIngredient: async (_id: string): Promise<ApiResult<void>> => {
-    // TODO: DELETE /ingredients/:id
-    notImplemented('deleteIngredient')
-  },
+  getIngredient: (id: string): Promise<ApiResult<Ingredient>> =>
+    requestJson<Ingredient>(`/api/ingredients/${encodeURIComponent(id)}`),
+  createIngredient: (ingredient: Ingredient): Promise<ApiResult<Ingredient>> =>
+    requestJson<Ingredient>('/api/ingredients', {
+      method: 'POST',
+      body: ingredient,
+    }),
+  updateIngredient: (
+    id: string,
+    ingredient: Ingredient,
+  ): Promise<ApiResult<Ingredient>> =>
+    requestJson<Ingredient>(`/api/ingredients/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: ingredient,
+    }),
+  deleteIngredient: (id: string): Promise<ApiResult<void>> =>
+    requestJson<void>(`/api/ingredients/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   // Custom Burgers
   createCustomBurger: async (

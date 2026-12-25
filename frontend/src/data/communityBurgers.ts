@@ -3,7 +3,7 @@ import type { CommunityBurger } from '../types/CommunityBurger'
 export const burgerOfTheWeek: CommunityBurger = {
   id: 'cb-week-01',
   name: 'Quantum Melt',
-  image: '/images/burger-custom.svg',
+  image: '/images/samples/burger-custom.svg',
   creator: {
     nickname: 'LabChef_Mia',
     avatar: '/images/avatars/mia.svg',
@@ -19,7 +19,7 @@ export const topCommunityBurgers: CommunityBurger[] = [
   {
     id: 'cb-01',
     name: 'Green Protocol',
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     creator: { nickname: 'VegLab', avatar: '/images/avatars/veg.svg' },
     rating: 4.8,
     ratingCount: 196,
@@ -30,7 +30,7 @@ export const topCommunityBurgers: CommunityBurger[] = [
   {
     id: 'cb-02',
     name: 'Red Warning',
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     creator: { nickname: 'SpiceNode', avatar: '/images/avatars/spice.svg' },
     rating: 4.7,
     ratingCount: 173,
@@ -41,7 +41,7 @@ export const topCommunityBurgers: CommunityBurger[] = [
   {
     id: 'cb-03',
     name: 'Neon Stack',
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     creator: { nickname: 'ByteBurger', avatar: '/images/avatars/byte.svg' },
     rating: 4.9,
     ratingCount: 221,
@@ -52,7 +52,7 @@ export const topCommunityBurgers: CommunityBurger[] = [
   {
     id: 'cb-04',
     name: 'Crystal Classic',
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     creator: { nickname: 'ChefZero', avatar: '/images/avatars/zero.svg' },
     rating: 4.6,
     ratingCount: 142,
@@ -63,7 +63,7 @@ export const topCommunityBurgers: CommunityBurger[] = [
   {
     id: 'cb-05',
     name: 'Solar Crunch',
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     creator: { nickname: 'CrunchLab', avatar: '/images/avatars/crunch.svg' },
     rating: 4.5,
     ratingCount: 118,
@@ -74,7 +74,7 @@ export const topCommunityBurgers: CommunityBurger[] = [
   {
     id: 'cb-06',
     name: 'Inferno Core',
-    image: '/images/burger-custom.svg',
+    image: '/images/samples/burger-custom.svg',
     creator: { nickname: 'HeatWave', avatar: '/images/avatars/heat.svg' },
     rating: 4.8,
     ratingCount: 205,

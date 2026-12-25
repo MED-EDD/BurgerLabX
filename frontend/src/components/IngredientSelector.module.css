@@ -40,8 +40,10 @@
 }
 
 .image {
-  width: 36px;
-  height: 36px;
+  align-self: center;
+  width: 100%;
+  max-width: 180px;
+  height: 110px;
   object-fit: contain;
 }
 

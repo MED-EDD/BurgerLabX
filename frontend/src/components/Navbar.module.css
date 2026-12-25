@@ -20,21 +20,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
   flex-shrink: 0;
-}
-
-.wordmark {
-  color: var(--gray-900);
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.wordmarkAccent {
-  color: var(--orange);
 }
 
 .nav {
@@ -111,7 +97,4 @@
     padding-bottom: 0.25rem;
   }
 
-  .wordmark {
-    font-size: 1.5rem;
-  }
 }

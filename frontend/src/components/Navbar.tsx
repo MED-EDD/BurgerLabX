@@ -49,9 +49,6 @@ export function Navbar({
       <div className={styles.inner}>
         <div className={styles.brand}>
           <Logo onNavigate={onNavigate} />
-          <span className={styles.wordmark} aria-label="BurgerLabX">
-            <span>Burger</span><span className={styles.wordmarkAccent}>LabX</span>
-          </span>
         </div>
 
         <nav className={styles.nav}>

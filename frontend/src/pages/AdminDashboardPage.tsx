@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import type { Product } from '../types/Product';
 import type { Ingredient } from '../types/Ingredient';
+import { FeedbackToast } from '../components/FeedbackToast';
 import type { BackendOrder } from '../services/api';
 import type { CustomBurger } from '../services/api'; // any type (backend returns object)
 import styles from './AdminDashboardPage.module.css';
@@ -18,26 +19,88 @@ export function AdminDashboardPage() {
   const [ingredientList, setIngredientList] = useState<Ingredient[]>([]);
   const [orderList, setOrderList] = useState<BackendOrder[]>([]);
   const [customBurgers, setCustomBurgers] = useState<CustomBurger[]>([]);
+  const [ingredientsLoading, setIngredientsLoading] = useState(true);
+  const [ingredientError, setIngredientError] = useState<string | null>(null);
+  const [ingredientFeedback, setIngredientFeedback] = useState<string | null>(null);
 
   // Data loading on mount
   useEffect(() => {
+    let active = true;
     const ignore = () => { /* Backend not available yet. */ };
     api.getProducts().then(r => { if (r.ok) setProductList(r.data); }).catch(ignore);
-    api.getIngredients().then(r => { if (r.ok) setIngredientList(r.data); }).catch(ignore);
+    api.getIngredients().then(result => {
+      if (!active) return;
+      if (result.ok) {
+        setIngredientList(result.data);
+        setIngredientError(null);
+      } else {
+        setIngredientError(result.message);
+      }
+    }).catch(error => {
+      if (active) {
+        setIngredientError(error instanceof Error ? error.message : 'Could not load ingredients.');
+      }
+    }).finally(() => {
+      if (active) setIngredientsLoading(false);
+    });
     api.getOrders().then(r => { if (r.ok) setOrderList(r.data); }).catch(ignore);
     api.getAllCustomBurgers().then(r => { if (r.ok) setCustomBurgers(r.data); }).catch(ignore);
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    if (!ingredientFeedback) return;
+
+    const timer = setTimeout(() => setIngredientFeedback(null), 3000);
+    return () => clearTimeout(timer);
+  }, [ingredientFeedback]);
 
   // Helpers to refresh after mutation
   const ignore = () => { /* Backend not available yet. */ };
   const refreshProducts = () => api.getProducts().then(r => { if (r.ok) setProductList(r.data); }).catch(ignore);
-  const refreshIngredients = () => api.getIngredients().then(r => { if (r.ok) setIngredientList(r.data); }).catch(ignore);
+  const refreshIngredients = async (): Promise<boolean> => {
+    try {
+      const result = await api.getIngredients();
+      if (result.ok) {
+        setIngredientList(result.data);
+        setIngredientError(null);
+        return true;
+      }
+
+      setIngredientError(result.message);
+      setIngredientFeedback(result.message);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not refresh ingredients.';
+      setIngredientError(message);
+      setIngredientFeedback(message);
+    }
+    return false;
+  };
+  const ingredientSaved = async () => {
+    if (await refreshIngredients()) setIngredientFeedback('Ingredient saved.');
+  };
   const refreshOrders = () => api.getOrders().then(r => { if (r.ok) setOrderList(r.data); }).catch(ignore);
   const refreshCustomBurgers = () => api.getAllCustomBurgers().then(r => { if (r.ok) setCustomBurgers(r.data); }).catch(ignore);
 
   // Admin CRUD actions
   const deleteProduct = async (id: string) => { try { const r = await api.deleteProduct(id); if (r.ok) refreshProducts(); } catch { /* pending */ } };
-  const deleteIngredient = async (id: string) => { try { const r = await api.deleteIngredient(id); if (r.ok) refreshIngredients(); } catch { /* pending */ } };
+  const deleteIngredient = async (id: string) => {
+    try {
+      const result = await api.deleteIngredient(id);
+      if (!result.ok) {
+        setIngredientError(result.message);
+        setIngredientFeedback(result.message);
+        return;
+      }
+      if (await refreshIngredients()) setIngredientFeedback('Ingredient deleted.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not delete ingredient.';
+      setIngredientError(message);
+      setIngredientFeedback(message);
+    }
+  };
   const approveCustomBurger = async (id: string) => { try { const r = await api.approveCustomBurger(id); if (r.ok) refreshCustomBurgers(); } catch { /* pending */ } };
   const rejectCustomBurger = async (id: string) => { try { const r = await api.rejectCustomBurger(id); if (r.ok) refreshCustomBurgers(); } catch { /* pending */ } };
   const deleteCustomBurger = async (id: string) => { try { const r = await api.deleteCustomBurger(id); if (r.ok) refreshCustomBurgers(); } catch { /* pending */ } };
@@ -75,20 +138,25 @@ export function AdminDashboardPage() {
       {/* Ingredient Management */}
       <section className={`card ${styles.section}`}>
         <h2>Ingredient Management</h2>
-        <IngredientForm onSuccess={refreshIngredients} />
+        <FeedbackToast message={ingredientFeedback} />
+        <IngredientForm onSuccess={ingredientSaved} />
         <table className={styles.table}>
           <thead>
             <tr><th>Name</th><th>Type</th><th>Price</th><th>Tags</th><th>Actions</th></tr>
           </thead>
           <tbody>
-            {ingredientList.map(i => (
+            {ingredientsLoading ? (
+              <tr><td colSpan={5}>Loading ingredients…</td></tr>
+            ) : ingredientError ? (
+              <tr><td colSpan={5} role="alert">{ingredientError}</td></tr>
+            ) : ingredientList.map(i => (
               <tr key={i.id}>
                 <td>{i.name}</td>
                 <td>{i.type}</td>
                 <td>${i.price.toFixed(2)}</td>
                 <td>{i.tags?.join(', ') ?? ''}</td>
                 <td>
-                  <IngredientForm existing={i} onSuccess={refreshIngredients} />
+                  <IngredientForm existing={i} onSuccess={ingredientSaved} />
                   <button type="button" className={styles.actionBtn} onClick={() => deleteIngredient(i.id)}>Delete</button>
                 </td>
               </tr>

@@ -12,7 +12,7 @@ export function BurgerPreview({ selectedIngredients }: BurgerPreviewProps) {
         <span className={styles.label}>Lab Preview</span>
 
         <img
-          src="/images/burger-custom.svg"
+          src="/images/samples/burger-custom.svg"
           alt="Custom burger preview"
           className={styles.image}
         />
