@@ -154,26 +154,26 @@ export const api = {
   },
 
   // Products
-  getProducts: async (_category?: string): Promise<ApiResult<Product[]>> => {
-    // TODO: GET /products
-    notImplemented('getProducts')
+  getProducts: (category?: string): Promise<ApiResult<Product[]>> => {
+    const query = category ? `?category=${encodeURIComponent(category)}` : ''
+    return requestJson<Product[]>(`/api/products${query}`)
   },
-  getProduct: async (_id: string): Promise<ApiResult<Product>> => {
-    // TODO: GET /products/:id
-    notImplemented('getProduct')
-  },
-  createProduct: async (_product: Product): Promise<ApiResult<Product>> => {
-    // TODO: POST /products
-    notImplemented('createProduct')
-  },
-  updateProduct: async (_id: string, _product: Product): Promise<ApiResult<Product>> => {
-    // TODO: PUT /products/:id
-    notImplemented('updateProduct')
-  },
-  deleteProduct: async (_id: string): Promise<ApiResult<void>> => {
-    // TODO: DELETE /products/:id
-    notImplemented('deleteProduct')
-  },
+  getProduct: (id: string): Promise<ApiResult<Product>> =>
+    requestJson<Product>(`/api/products/${encodeURIComponent(id)}`),
+  createProduct: (product: Product): Promise<ApiResult<Product>> =>
+    requestJson<Product>('/api/products', {
+      method: 'POST',
+      body: product,
+    }),
+  updateProduct: (id: string, product: Product): Promise<ApiResult<Product>> =>
+    requestJson<Product>(`/api/products/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: product,
+    }),
+  deleteProduct: (id: string): Promise<ApiResult<void>> =>
+    requestJson<void>(`/api/products/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   // Ingredients
   getIngredients: (type?: string): Promise<ApiResult<Ingredient[]>> => {

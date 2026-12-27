@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { ProductList } from '../components/ProductList'
-import { products as initialProducts } from '../data/products'
 import { api } from '../services/api'
 import type { Product } from '../types/Product'
 
@@ -9,11 +8,11 @@ interface MenuPageProps {
 }
 
 export function MenuPage({ onAddToCart }: MenuPageProps) {
-  const [productList, setProductList] = useState<Product[]>(initialProducts)
+  const [productList, setProductList] = useState<Product[]>([])
 
   useEffect(() => {
     api.getProducts().then((result) => {
-      if (result.ok && result.data.length > 0) {
+      if (result.ok) {
         setProductList(result.data)
       }
     }).catch(() => {
