@@ -12,3 +12,15 @@ export interface CommunityBurger {
   ingredients: string[]
   price: number
 }
+
+export type BurgerReactionType = 'LIKE' | 'DISLIKE'
+
+export interface PublishedCommunityBurger {
+  id: string
+  name: string
+  ingredients: string[]
+  creator: string
+  likes: number
+  dislikes: number
+  currentUserReaction: BurgerReactionType | null
+}

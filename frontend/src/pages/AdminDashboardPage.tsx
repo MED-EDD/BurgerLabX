@@ -14,7 +14,11 @@ import { CustomBurgerForm } from '../components/CustomBurgerForm';
  * Admin dashboard – CRUD UI prepared for future backend integration.
  * No routing is introduced; all forms are rendered inline for simplicity.
  */
-export function AdminDashboardPage() {
+interface AdminDashboardPageProps {
+  userId: string
+}
+
+export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
   const [productList, setProductList] = useState<Product[]>([]);
   const [ingredientList, setIngredientList] = useState<Ingredient[]>([]);
   const [orderList, setOrderList] = useState<BackendOrder[]>([]);
@@ -168,7 +172,7 @@ export function AdminDashboardPage() {
       {/* Custom Burger Management */}
       <section className={`card ${styles.section}`}>
         <h2>Custom Burgers</h2>
-        <CustomBurgerForm onSuccess={refreshCustomBurgers} />
+        <CustomBurgerForm userId={userId} onSuccess={refreshCustomBurgers} />
         <table className={styles.table}>
           <thead>
             <tr><th>Name</th><th>User</th><th>Ingredients</th><th>Price</th><th>Status</th><th>Actions</th></tr>

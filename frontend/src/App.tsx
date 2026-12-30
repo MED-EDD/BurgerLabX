@@ -16,6 +16,8 @@ import type { User } from './types/User'
 import { api } from './services/api'
 import styles from './styles/AppLayout.module.css'
 
+const DEV_USER_ID = 'dev-user'
+
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageId>('home')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
@@ -117,11 +119,12 @@ export default function App() {
     (sum, item) => sum + item.quantity * item.product.price,
     0,
   )
+  const reactionUserId = user?.id || DEV_USER_ID
 
   let pageContent = null
 
   if (currentPage === 'home') {
-    pageContent = <HomePage onNavigate={navigate} />
+    pageContent = <HomePage onNavigate={navigate} onAddToCart={addItem} />
   } else if (currentPage === 'menu') {
     pageContent = <MenuPage onAddToCart={addItem} />
   } else if (currentPage === 'builder') {
@@ -144,7 +147,7 @@ export default function App() {
   } else if (currentPage === 'profile' && user && user.role === 'customer') {
     pageContent = <UserProfilePage user={user} onNavigate={navigate} />
   } else if (currentPage === 'admin' && user && user.role === 'admin') {
-    pageContent = <AdminDashboardPage />
+    pageContent = <AdminDashboardPage userId={reactionUserId} />
   } else {
     pageContent = <LoginPage onLogin={handleLogin} onNavigate={navigate} />
   }

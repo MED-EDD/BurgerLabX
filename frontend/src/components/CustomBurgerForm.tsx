@@ -9,11 +9,12 @@ import { api } from '../services/api';
  * textarea where the user can paste comma‑separated ingredient IDs.
  */
 type Props = {
+  userId: string;
   /** Callback after a successful creation – receives the created object (any). */
   onSuccess?: (burger: any) => void;
 };
 
-export const CustomBurgerForm: React.FC<Props> = ({ onSuccess }) => {
+export const CustomBurgerForm: React.FC<Props> = ({ userId, onSuccess }) => {
   const [name, setName] = useState('');
   const [ingredientIds, setIngredientIds] = useState(''); // CSV string
   const [error, setError] = useState<string>('');
@@ -32,7 +33,7 @@ export const CustomBurgerForm: React.FC<Props> = ({ onSuccess }) => {
       .split(',')
       .map(id => id.trim())
       .filter(Boolean);
-    const payload = { name, ingredientIds: ids };
+    const payload = { name, ingredientIds: ids, userId };
     try {
       const result = await api.createCustomBurger(payload);
       if (result.ok) {

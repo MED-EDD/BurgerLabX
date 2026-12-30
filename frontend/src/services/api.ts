@@ -1,6 +1,10 @@
 import type { User } from '../types/User'
 import type { Product } from '../types/Product'
 import type { Ingredient } from '../types/Ingredient'
+import type {
+  BurgerReactionType,
+  PublishedCommunityBurger,
+} from '../types/CommunityBurger'
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; message: string; status?: number }
 
@@ -122,9 +126,10 @@ export interface StatusRequest {
 export interface CreateCustomBurgerRequest {
   name: string
   ingredientIds: string[]
+  userId: string
 }
 
-/** Shape used by the admin custom-burger table (future backend DTO). */
+/** Shape used by the admin custom-burger table. */
 export interface CustomBurger {
   id: string
   name: string
@@ -201,24 +206,21 @@ export const api = {
     }),
 
   // Custom Burgers
-  createCustomBurger: async (
-    _payload: CreateCustomBurgerRequest,
-  ): Promise<ApiResult<CustomBurger>> => {
-    // TODO: POST /custom-burgers
-    notImplemented('createCustomBurger')
-  },
+  createCustomBurger: (payload: CreateCustomBurgerRequest): Promise<ApiResult<CustomBurger>> =>
+    requestJson<CustomBurger>('/api/custom-burgers', {
+      method: 'POST',
+      body: payload,
+    }),
   getMyCustomBurgers: async (_email: string): Promise<ApiResult<CustomBurger[]>> => {
     // TODO: GET /custom-burgers/user/:email
     notImplemented('getMyCustomBurgers')
   },
-  getAllCustomBurgers: async (): Promise<ApiResult<CustomBurger[]>> => {
-    // TODO: GET /custom-burgers
-    notImplemented('getAllCustomBurgers')
-  },
-  approveCustomBurger: async (_id: string): Promise<ApiResult<CustomBurger>> => {
-    // TODO: PUT /custom-burgers/:id/approve
-    notImplemented('approveCustomBurger')
-  },
+  getAllCustomBurgers: (): Promise<ApiResult<CustomBurger[]>> =>
+    requestJson<CustomBurger[]>('/api/custom-burgers'),
+  approveCustomBurger: (id: string): Promise<ApiResult<CustomBurger>> =>
+    requestJson<CustomBurger>(`/api/custom-burgers/${encodeURIComponent(id)}/approve`, {
+      method: 'PUT',
+    }),
   rejectCustomBurger: async (_id: string): Promise<ApiResult<CustomBurger>> => {
     // TODO: PUT /custom-burgers/:id/reject
     notImplemented('rejectCustomBurger')
@@ -227,6 +229,27 @@ export const api = {
     // TODO: DELETE /custom-burgers/:id
     notImplemented('deleteCustomBurger')
   },
+  getPublishedCustomBurgers: (userId: string): Promise<ApiResult<PublishedCommunityBurger[]>> =>
+    requestJson<PublishedCommunityBurger[]>(
+      `/api/custom-burgers/published?userId=${encodeURIComponent(userId)}`,
+    ),
+  setBurgerReaction: (
+    burgerId: string,
+    userId: string,
+    type: BurgerReactionType,
+  ): Promise<ApiResult<PublishedCommunityBurger>> =>
+    requestJson<PublishedCommunityBurger>(
+      `/api/custom-burgers/${encodeURIComponent(burgerId)}/reaction`,
+      { method: 'PUT', body: { userId, type } },
+    ),
+  removeBurgerReaction: (
+    burgerId: string,
+    userId: string,
+  ): Promise<ApiResult<PublishedCommunityBurger>> =>
+    requestJson<PublishedCommunityBurger>(
+      `/api/custom-burgers/${encodeURIComponent(burgerId)}/reaction?userId=${encodeURIComponent(userId)}`,
+      { method: 'DELETE' },
+    ),
 
   // Orders
   getOrders: async (): Promise<ApiResult<BackendOrder[]>> => {
