@@ -9,4 +9,6 @@ public interface BurgerReactionRepository extends JpaRepository<BurgerReaction, 
 	Optional<BurgerReaction> findByUser_IdAndBurger_Id(String userId, String burgerId);
 
 	long countByBurger_IdAndType(String burgerId, ReactionType type);
+
+	void deleteByBurger_Id(String burgerId);
 }

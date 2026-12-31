@@ -1,16 +1,15 @@
 package BurgerLabX.reaction;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.Authentication;
 
 import BurgerLabX.customburger.PublishedBurger;
 
@@ -27,17 +26,16 @@ public class BurgerReactionController {
 	@PutMapping
 	public PublishedBurger setReaction(
 			@PathVariable String burgerId,
-			@Valid @RequestBody SetReactionRequest request) {
-		return reactionService.setReaction(burgerId, request.userId(), request.type());
+			@Valid @RequestBody SetReactionRequest request,
+			Authentication authentication) {
+		return reactionService.setReaction(burgerId, authentication.getName(), request.type());
 	}
 
 	@DeleteMapping
-	public PublishedBurger removeReaction(
-			@PathVariable String burgerId,
-			@RequestParam String userId) {
-		return reactionService.removeReaction(burgerId, userId);
+	public PublishedBurger removeReaction(@PathVariable String burgerId, Authentication authentication) {
+		return reactionService.removeReaction(burgerId, authentication.getName());
 	}
 
-	public record SetReactionRequest(@NotBlank String userId, @NotNull ReactionType type) {
+	public record SetReactionRequest(@NotNull ReactionType type) {
 	}
 }

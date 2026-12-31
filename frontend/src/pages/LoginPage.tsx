@@ -87,11 +87,6 @@ export function LoginPage({ onLogin, onNavigate }: LoginPageProps) {
 
           {error && <p className={styles.error}>{error}</p>}
 
-          <p className={styles.hint}>
-            Demo customer: user@burgerlabx.com / user123
-            <br />
-            Demo admin: admin@burgerlabx.com / admin123
-          </p>
         </form>
 
         <p className={styles.profileLink}>

@@ -11,18 +11,30 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; message: string;
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
-  token?: string
 }
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8883'
 ).replace(/\/+$/, '')
 
-/** Keeps API errors in the same result shape as successful responses. */
-function notImplemented(methodName: string): never {
-  throw new Error(
-    `${methodName} is not implemented yet. Backend integration is pending.`,
-  )
+async function getCsrfToken(): Promise<string> {
+  const response = await fetch(`${API_BASE_URL}/api/session/csrf`, {
+    headers: { Accept: 'application/json' },
+    credentials: 'include',
+  })
+  if (!response.ok) {
+    throw new Error(`Could not prepare secure request (${response.status})`)
+  }
+  const body: unknown = await response.json()
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('token' in body) ||
+    typeof body.token !== 'string'
+  ) {
+    throw new Error('The server returned an invalid CSRF token.')
+  }
+  return body.token
 }
 
 function getErrorMessage(body: string, status: number): string {
@@ -50,17 +62,19 @@ async function requestJson<T>(
 ): Promise<ApiResult<T>> {
   try {
     const headers = new Headers({ Accept: 'application/json' })
+    const method = options.method ?? 'GET'
     if (options.body !== undefined) {
       headers.set('Content-Type', 'application/json')
     }
-    if (options.token) {
-      headers.set('Authorization', `Bearer ${options.token}`)
+    if (method !== 'GET') {
+      headers.set('X-CSRF-TOKEN', await getCsrfToken())
     }
 
     const response = await fetch(`${API_BASE_URL}${path}`, {
-      method: options.method ?? 'GET',
+      method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      credentials: 'include',
     })
 
     if (!response.ok) {
@@ -91,19 +105,17 @@ export interface LoginRequest {
 
 export interface LoginResponse {
   user: User
-  token?: string
 }
 
 export interface OrderRequestItem {
-  productId: string
+  productId?: string
+  customBurgerName?: string
+  customIngredientIds?: string[]
   quantity: number
-  price: number
-  customIngredients?: string[]
 }
 
 export interface OrderRequest {
   items: OrderRequestItem[]
-  total: number
 }
 
 export interface OrderResponse {
@@ -115,8 +127,15 @@ export interface BackendOrder {
   customerEmail: string
   total: number
   status: string
-  date?: string
+  createdAt: string
   itemsSummary?: string
+  items: Array<{
+    productId: string | null
+    productName: string
+    quantity: number
+    unitPrice: number
+    ingredientsSummary: string | null
+  }>
 }
 
 export interface StatusRequest {
@@ -126,7 +145,6 @@ export interface StatusRequest {
 export interface CreateCustomBurgerRequest {
   name: string
   ingredientIds: string[]
-  userId: string
 }
 
 /** Shape used by the admin custom-burger table. */
@@ -145,18 +163,15 @@ export const api = {
     requestJson<T>(path, options),
 
   // Auth
-  login: async (_credentials: LoginRequest): Promise<ApiResult<LoginResponse>> => {
-    // TODO: POST /session/login
-    notImplemented('login')
-  },
-  checkSession: async (): Promise<ApiResult<LoginResponse>> => {
-    // TODO: GET /session/login
-    notImplemented('checkSession')
-  },
-  logout: async (): Promise<ApiResult<{ user: null; message: string }>> => {
-    // TODO: POST/GET /session/logout
-    notImplemented('logout')
-  },
+  login: (credentials: LoginRequest): Promise<ApiResult<LoginResponse>> =>
+    requestJson<LoginResponse>('/api/session/login', {
+      method: 'POST',
+      body: credentials,
+    }),
+  checkSession: (): Promise<ApiResult<LoginResponse>> =>
+    requestJson<LoginResponse>('/api/session/login'),
+  logout: (): Promise<ApiResult<void>> =>
+    requestJson<void>('/api/session/logout', { method: 'POST' }),
 
   // Products
   getProducts: (category?: string): Promise<ApiResult<Product[]>> => {
@@ -211,60 +226,52 @@ export const api = {
       method: 'POST',
       body: payload,
     }),
-  getMyCustomBurgers: async (_email: string): Promise<ApiResult<CustomBurger[]>> => {
-    // TODO: GET /custom-burgers/user/:email
-    notImplemented('getMyCustomBurgers')
-  },
+  getMyCustomBurgers: (): Promise<ApiResult<CustomBurger[]>> =>
+    requestJson<CustomBurger[]>('/api/custom-burgers/mine'),
   getAllCustomBurgers: (): Promise<ApiResult<CustomBurger[]>> =>
     requestJson<CustomBurger[]>('/api/custom-burgers'),
   approveCustomBurger: (id: string): Promise<ApiResult<CustomBurger>> =>
     requestJson<CustomBurger>(`/api/custom-burgers/${encodeURIComponent(id)}/approve`, {
       method: 'PUT',
     }),
-  rejectCustomBurger: async (_id: string): Promise<ApiResult<CustomBurger>> => {
-    // TODO: PUT /custom-burgers/:id/reject
-    notImplemented('rejectCustomBurger')
-  },
-  deleteCustomBurger: async (_id: string): Promise<ApiResult<void>> => {
-    // TODO: DELETE /custom-burgers/:id
-    notImplemented('deleteCustomBurger')
-  },
-  getPublishedCustomBurgers: (userId: string): Promise<ApiResult<PublishedCommunityBurger[]>> =>
+  rejectCustomBurger: (id: string): Promise<ApiResult<CustomBurger>> =>
+    requestJson<CustomBurger>(`/api/custom-burgers/${encodeURIComponent(id)}/reject`, {
+      method: 'PUT',
+    }),
+  deleteCustomBurger: (id: string): Promise<ApiResult<void>> =>
+    requestJson<void>(`/api/custom-burgers/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  getPublishedCustomBurgers: (): Promise<ApiResult<PublishedCommunityBurger[]>> =>
     requestJson<PublishedCommunityBurger[]>(
-      `/api/custom-burgers/published?userId=${encodeURIComponent(userId)}`,
+      '/api/custom-burgers/published',
     ),
   setBurgerReaction: (
     burgerId: string,
-    userId: string,
     type: BurgerReactionType,
   ): Promise<ApiResult<PublishedCommunityBurger>> =>
     requestJson<PublishedCommunityBurger>(
       `/api/custom-burgers/${encodeURIComponent(burgerId)}/reaction`,
-      { method: 'PUT', body: { userId, type } },
+      { method: 'PUT', body: { type } },
     ),
   removeBurgerReaction: (
     burgerId: string,
-    userId: string,
   ): Promise<ApiResult<PublishedCommunityBurger>> =>
     requestJson<PublishedCommunityBurger>(
-      `/api/custom-burgers/${encodeURIComponent(burgerId)}/reaction?userId=${encodeURIComponent(userId)}`,
+      `/api/custom-burgers/${encodeURIComponent(burgerId)}/reaction`,
       { method: 'DELETE' },
     ),
 
   // Orders
-  getOrders: async (): Promise<ApiResult<BackendOrder[]>> => {
-    // TODO: GET /orders
-    notImplemented('getOrders')
-  },
-  createOrder: async (_order: OrderRequest): Promise<ApiResult<OrderResponse>> => {
-    // TODO: POST /orders
-    notImplemented('createOrder')
-  },
-  updateOrderStatus: async (
-    _id: number,
-    _status: string,
-  ): Promise<ApiResult<BackendOrder>> => {
-    // TODO: PUT /orders/:id/status
-    notImplemented('updateOrderStatus')
-  },
+  getOrders: (): Promise<ApiResult<BackendOrder[]>> =>
+    requestJson<BackendOrder[]>('/api/orders'),
+  getOrder: (id: number): Promise<ApiResult<BackendOrder>> =>
+    requestJson<BackendOrder>(`/api/orders/${id}`),
+  createOrder: (order: OrderRequest): Promise<ApiResult<OrderResponse>> =>
+    requestJson<OrderResponse>('/api/orders', { method: 'POST', body: order }),
+  updateOrderStatus: (id: number, status: string): Promise<ApiResult<BackendOrder>> =>
+    requestJson<BackendOrder>(`/api/orders/${id}/status`, {
+      method: 'PUT',
+      body: { status },
+    }),
 }

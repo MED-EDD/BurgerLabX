@@ -3,22 +3,12 @@ import { api } from '../services/api';
 import type { Product } from '../types/Product';
 import type { Ingredient } from '../types/Ingredient';
 import { FeedbackToast } from '../components/FeedbackToast';
-import type { BackendOrder } from '../services/api';
-import type { CustomBurger } from '../services/api'; // any type (backend returns object)
+import type { ApiResult, BackendOrder, CustomBurger } from '../services/api';
 import styles from './AdminDashboardPage.module.css';
 import { ProductForm } from '../components/ProductForm';
 import { IngredientForm } from '../components/IngredientForm';
-import { CustomBurgerForm } from '../components/CustomBurgerForm';
 
-/**
- * Admin dashboard – CRUD UI prepared for future backend integration.
- * No routing is introduced; all forms are rendered inline for simplicity.
- */
-interface AdminDashboardPageProps {
-  userId: string
-}
-
-export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
+export function AdminDashboardPage() {
   const [productList, setProductList] = useState<Product[]>([]);
   const [ingredientList, setIngredientList] = useState<Ingredient[]>([]);
   const [orderList, setOrderList] = useState<BackendOrder[]>([]);
@@ -26,12 +16,26 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
   const [ingredientsLoading, setIngredientsLoading] = useState(true);
   const [ingredientError, setIngredientError] = useState<string | null>(null);
   const [ingredientFeedback, setIngredientFeedback] = useState<string | null>(null);
+  const [adminError, setAdminError] = useState<string | null>(null);
+
+  const reportFailure = <T,>(
+    result: ApiResult<T>,
+  ): result is Extract<ApiResult<T>, { ok: true }> => {
+    if (!result.ok) setAdminError(result.message);
+    return result.ok;
+  };
+
+  const reportRequestError = (error: unknown) => {
+    setAdminError(error instanceof Error ? error.message : 'The request could not be completed.');
+  };
 
   // Data loading on mount
   useEffect(() => {
     let active = true;
-    const ignore = () => { /* Backend not available yet. */ };
-    api.getProducts().then(r => { if (r.ok) setProductList(r.data); }).catch(ignore);
+    api.getProducts().then(r => {
+      if (!active) return;
+      if (reportFailure(r)) setProductList(r.data);
+    }).catch(reportRequestError);
     api.getIngredients().then(result => {
       if (!active) return;
       if (result.ok) {
@@ -39,16 +43,24 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
         setIngredientError(null);
       } else {
         setIngredientError(result.message);
+        setAdminError(result.message);
       }
     }).catch(error => {
       if (active) {
         setIngredientError(error instanceof Error ? error.message : 'Could not load ingredients.');
+        reportRequestError(error);
       }
     }).finally(() => {
       if (active) setIngredientsLoading(false);
     });
-    api.getOrders().then(r => { if (r.ok) setOrderList(r.data); }).catch(ignore);
-    api.getAllCustomBurgers().then(r => { if (r.ok) setCustomBurgers(r.data); }).catch(ignore);
+    api.getOrders().then(r => {
+      if (!active) return;
+      if (reportFailure(r)) setOrderList(r.data);
+    }).catch(reportRequestError);
+    api.getAllCustomBurgers().then(r => {
+      if (!active) return;
+      if (reportFailure(r)) setCustomBurgers(r.data);
+    }).catch(reportRequestError);
     return () => {
       active = false;
     };
@@ -62,8 +74,14 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
   }, [ingredientFeedback]);
 
   // Helpers to refresh after mutation
-  const ignore = () => { /* Backend not available yet. */ };
-  const refreshProducts = () => api.getProducts().then(r => { if (r.ok) setProductList(r.data); }).catch(ignore);
+  const refreshProducts = async () => {
+    try {
+      const result = await api.getProducts();
+      if (reportFailure(result)) setProductList(result.data);
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
   const refreshIngredients = async (): Promise<boolean> => {
     try {
       const result = await api.getIngredients();
@@ -85,15 +103,37 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
   const ingredientSaved = async () => {
     if (await refreshIngredients()) setIngredientFeedback('Ingredient saved.');
   };
-  const refreshOrders = () => api.getOrders().then(r => { if (r.ok) setOrderList(r.data); }).catch(ignore);
-  const refreshCustomBurgers = () => api.getAllCustomBurgers().then(r => { if (r.ok) setCustomBurgers(r.data); }).catch(ignore);
+  const refreshOrders = async () => {
+    try {
+      const result = await api.getOrders();
+      if (reportFailure(result)) setOrderList(result.data);
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
+  const refreshCustomBurgers = async () => {
+    try {
+      const result = await api.getAllCustomBurgers();
+      if (reportFailure(result)) setCustomBurgers(result.data);
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
 
   // Admin CRUD actions
-  const deleteProduct = async (id: string) => { try { const r = await api.deleteProduct(id); if (r.ok) refreshProducts(); } catch { /* pending */ } };
+  const deleteProduct = async (id: string) => {
+    try {
+      const result = await api.deleteProduct(id);
+      if (reportFailure(result)) await refreshProducts();
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
   const deleteIngredient = async (id: string) => {
     try {
       const result = await api.deleteIngredient(id);
       if (!result.ok) {
+        setAdminError(result.message);
         setIngredientError(result.message);
         setIngredientFeedback(result.message);
         return;
@@ -101,19 +141,49 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
       if (await refreshIngredients()) setIngredientFeedback('Ingredient deleted.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not delete ingredient.';
+      setAdminError(message);
       setIngredientError(message);
       setIngredientFeedback(message);
     }
   };
-  const approveCustomBurger = async (id: string) => { try { const r = await api.approveCustomBurger(id); if (r.ok) refreshCustomBurgers(); } catch { /* pending */ } };
-  const rejectCustomBurger = async (id: string) => { try { const r = await api.rejectCustomBurger(id); if (r.ok) refreshCustomBurgers(); } catch { /* pending */ } };
-  const deleteCustomBurger = async (id: string) => { try { const r = await api.deleteCustomBurger(id); if (r.ok) refreshCustomBurgers(); } catch { /* pending */ } };
-  const updateOrderStatus = async (orderId: number, newStatus: string) => { try { const r = await api.updateOrderStatus(orderId, newStatus); if (r.ok) refreshOrders(); } catch { /* pending */ } };
+  const approveCustomBurger = async (id: string) => {
+    try {
+      const result = await api.approveCustomBurger(id);
+      if (reportFailure(result)) await refreshCustomBurgers();
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
+  const rejectCustomBurger = async (id: string) => {
+    try {
+      const result = await api.rejectCustomBurger(id);
+      if (reportFailure(result)) await refreshCustomBurgers();
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
+  const deleteCustomBurger = async (id: string) => {
+    try {
+      const result = await api.deleteCustomBurger(id);
+      if (reportFailure(result)) await refreshCustomBurgers();
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
+  const updateOrderStatus = async (orderId: number, newStatus: string) => {
+    try {
+      const result = await api.updateOrderStatus(orderId, newStatus);
+      if (reportFailure(result)) await refreshOrders();
+    } catch (error) {
+      reportRequestError(error);
+    }
+  };
 
   return (
     <div className="page">
       <h1 className="pageTitle">Admin Dashboard</h1>
       <p className="pageSubtitle">Manage products, ingredients, orders and custom burgers.</p>
+      {adminError && <p role="alert">{adminError}</p>}
 
       {/* Product Management */}
       <section className={`card ${styles.section}`}>
@@ -172,7 +242,6 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
       {/* Custom Burger Management */}
       <section className={`card ${styles.section}`}>
         <h2>Custom Burgers</h2>
-        <CustomBurgerForm userId={userId} onSuccess={refreshCustomBurgers} />
         <table className={styles.table}>
           <thead>
             <tr><th>Name</th><th>User</th><th>Ingredients</th><th>Price</th><th>Status</th><th>Actions</th></tr>
@@ -216,10 +285,10 @@ export function AdminDashboardPage({ userId }: AdminDashboardPageProps) {
                 <td>${o.total.toFixed(2)}</td>
                 <td>
                   <select defaultValue={o.status} onChange={e => updateOrderStatus(o.id, e.target.value)}>
-                    <option value="Pending">Pending</option>
-                    <option value="Preparing">Preparing</option>
-                    <option value="Delivered">Delivered</option>
-                    <option value="Cancelled">Cancelled</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="PREPARING">Preparing</option>
+                    <option value="DELIVERED">Delivered</option>
+                    <option value="CANCELLED">Cancelled</option>
                   </select>
                 </td>
               </tr>

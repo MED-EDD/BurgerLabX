@@ -85,6 +85,7 @@ export function BurgerBuilderPage({ onAddToCart }: BurgerBuilderPageProps) {
       price: totalPrice,
       image: '/images/samples/burger-custom.svg',
       category: 'burger',
+      customIngredientIds: selectedIngredients.map((item) => item.id),
     }
     onAddToCart(customBurger)
   }

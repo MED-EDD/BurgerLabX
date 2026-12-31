@@ -3,23 +3,29 @@ import { Logo } from '../components/Logo'
 import { BurgerOfTheWeek } from '../components/BurgerOfTheWeek'
 import { ProductCard } from '../components/ProductCard'
 import { WhyBurgerLabX } from '../components/WhyBurgerLabX'
+import { CommunityBurgerCard } from '../components/CommunityBurgerCard'
 import { burgerOfTheWeek, topCommunityBurgers } from '../data/communityBurgers'
 import { api } from '../services/api'
+import type { BurgerReactionType, PublishedCommunityBurger } from '../types/CommunityBurger'
 import type { PageId } from '../types/Page'
 import type { Product } from '../types/Product'
+import type { User } from '../types/User'
 import styles from './HomePage.module.css'
 
 interface HomePageProps {
+  user: User | null
   onNavigate: (page: PageId) => void
   onAddToCart: (product: Product) => void
 }
 
 const recommendedProductIds = topCommunityBurgers.slice(-3).map(({ id }) => id)
 
-export function HomePage({ onNavigate, onAddToCart }: HomePageProps) {
+export function HomePage({ user, onNavigate, onAddToCart }: HomePageProps) {
   const [burgers, setBurgers] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [communityBurgers, setCommunityBurgers] = useState<PublishedCommunityBurger[]>([])
+  const [communityError, setCommunityError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -51,6 +57,43 @@ export function HomePage({ onNavigate, onAddToCart }: HomePageProps) {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    let active = true
+    api.getPublishedCustomBurgers().then((result) => {
+      if (!active) return
+      if (result.ok) {
+        setCommunityBurgers(result.data)
+        setCommunityError(null)
+      } else {
+        setCommunityError(result.message)
+      }
+    }).catch((requestError: unknown) => {
+      if (active) {
+        setCommunityError(
+          requestError instanceof Error ? requestError.message : 'Could not load community burgers.',
+        )
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [user?.id])
+
+  const handleReaction = async (burger: PublishedCommunityBurger, type: BurgerReactionType) => {
+    const result = burger.currentUserReaction === type
+      ? await api.removeBurgerReaction(burger.id)
+      : await api.setBurgerReaction(burger.id, type)
+
+    if (result.ok) {
+      setCommunityBurgers((previous) =>
+        previous.map((item) => item.id === result.data.id ? result.data : item),
+      )
+    } else {
+      setCommunityError(result.status === 401 ? 'Log in as a customer to react.' : result.message)
+      if (result.status === 401) onNavigate('login')
+    }
+  }
 
   return (
     <div>
@@ -93,6 +136,27 @@ export function HomePage({ onNavigate, onAddToCart }: HomePageProps) {
             ))
           )}
         </div>
+      </section>
+
+      <section className={`page ${styles.topBurgers}`}>
+        <h2 className="sectionTitle">Community Creations</h2>
+        <p className={styles.sectionSubtitle}>See what other customers have created and vote.</p>
+        {communityError && <p role="alert">{communityError}</p>}
+        <div className={styles.grid}>
+          {communityBurgers.map((burger) => (
+            <CommunityBurgerCard
+              key={burger.id}
+              burger={burger}
+              disabled={!user || user.role !== 'customer'}
+              onReact={(type) => void handleReaction(burger, type)}
+            />
+          ))}
+        </div>
+        {!user && communityBurgers.length > 0 && (
+          <button type="button" className="btn btnSecondary" onClick={() => onNavigate('login')}>
+            Log in to vote
+          </button>
+        )}
       </section>
 
       <WhyBurgerLabX />

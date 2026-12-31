@@ -29,33 +29,27 @@ public class BurgerReactionService {
 	}
 
 	@Transactional
-	public PublishedBurger setReaction(String burgerId, String userId, ReactionType type) {
-		validateUserId(userId);
+	public PublishedBurger setReaction(String burgerId, String userEmail, ReactionType type) {
 		if (type == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reaction type must be LIKE or DISLIKE.");
 		}
 		CustomBurger burger = customBurgerService.getPublishedBurger(burgerId);
-		User user = userRepository.findById(userId)
-				.orElseGet(() -> userRepository.save(new User(userId)));
-		BurgerReaction reaction = reactionRepository.findByUser_IdAndBurger_Id(userId, burgerId)
+		User user = userRepository.findByEmailIgnoreCase(userEmail)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Customer account not found."));
+		BurgerReaction reaction = reactionRepository.findByUser_IdAndBurger_Id(user.getId(), burgerId)
 				.orElseGet(() -> new BurgerReaction(user, burger, type));
 		reaction.setType(type);
 		reactionRepository.save(reaction);
-		return customBurgerService.getPublishedSummary(burgerId, userId);
+		return customBurgerService.getPublishedSummary(burgerId, user.getId());
 	}
 
 	@Transactional
-	public PublishedBurger removeReaction(String burgerId, String userId) {
-		validateUserId(userId);
+	public PublishedBurger removeReaction(String burgerId, String userEmail) {
 		customBurgerService.getPublishedBurger(burgerId);
-		reactionRepository.findByUser_IdAndBurger_Id(userId, burgerId)
+		User user = userRepository.findByEmailIgnoreCase(userEmail)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Customer account not found."));
+		reactionRepository.findByUser_IdAndBurger_Id(user.getId(), burgerId)
 				.ifPresent(reactionRepository::delete);
-		return customBurgerService.getPublishedSummary(burgerId, userId);
-	}
-
-	private void validateUserId(String userId) {
-		if (userId == null || userId.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A development user ID is required.");
-		}
+		return customBurgerService.getPublishedSummary(burgerId, user.getId());
 	}
 }

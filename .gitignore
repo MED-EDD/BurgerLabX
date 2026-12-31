@@ -62,3 +62,6 @@ Desktop.ini
 
 # Ignore the complete repository rules directory
 /agents-rules/
+
+# Local development account credentials
+/accounts.md

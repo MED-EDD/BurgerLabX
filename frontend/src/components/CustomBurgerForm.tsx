@@ -1,71 +1,81 @@
-import React, { useState } from 'react';
-import { api } from '../services/api';
+import { useState } from 'react'
+import { api } from '../services/api'
+import type { CustomBurger } from '../services/api'
 
-/**
- * Simple form for customers to create a custom burger.
- * It sends a POST to /custom-burgers with { name, ingredientIds }.
- * The component does not know the full list of ingredient IDs – for a real UI
- * you would fetch them and render a selector. Here we keep it minimal: a
- * textarea where the user can paste comma‑separated ingredient IDs.
- */
-type Props = {
-  userId: string;
-  /** Callback after a successful creation – receives the created object (any). */
-  onSuccess?: (burger: any) => void;
-};
+interface CustomBurgerFormProps {
+  onSuccess?: (burger: CustomBurger) => void
+}
 
-export const CustomBurgerForm: React.FC<Props> = ({ userId, onSuccess }) => {
-  const [name, setName] = useState('');
-  const [ingredientIds, setIngredientIds] = useState(''); // CSV string
-  const [error, setError] = useState<string>('');
-  const [loading, setLoading] = useState(false);
+export function CustomBurgerForm({ onSuccess }: CustomBurgerFormProps) {
+  const [name, setName] = useState('')
+  const [ingredientIds, setIngredientIds] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    if (!name) {
-      setError('Name is required');
-      setLoading(false);
-      return;
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setError('')
+
+    const ids = ingredientIds.split(',').map((id) => id.trim()).filter(Boolean)
+    if (!name.trim()) {
+      setError('Burger name is required.')
+      return
     }
-    const ids = ingredientIds
-      .split(',')
-      .map(id => id.trim())
-      .filter(Boolean);
-    const payload = { name, ingredientIds: ids, userId };
+    if (ids.length === 0) {
+      setError('Select at least one ingredient ID.')
+      return
+    }
+
+    setLoading(true)
     try {
-      const result = await api.createCustomBurger(payload);
-      if (result.ok) {
-        onSuccess?.(result.data);
-        setName('');
-        setIngredientIds('');
-      } else {
-        setError(result.message ?? 'Unexpected error');
+      const result = await api.createCustomBurger({
+        name: name.trim(),
+        ingredientIds: ids,
+      })
+      if (!result.ok) {
+        setError(result.message)
+        return
       }
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Unexpected error');
+
+      onSuccess?.(result.data)
+      setName('')
+      setIngredientIds('')
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not submit burger.')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false);
-  };
+  }
 
   return (
-    <form onSubmit={handleSubmit} style={{ border: '1px solid #ccc', padding: '1rem', margin: '1rem 0' }}>
-      <h3>Create Custom Burger</h3>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      <label>
-        Burger Name:
-        <input type="text" value={name} onChange={e => setName(e.target.value)} required />
-      </label>
-      <br />
-      <label>
-        Ingredient IDs (comma‑separated):
-        <textarea value={ingredientIds} onChange={e => setIngredientIds(e.target.value)} rows={3} />
-      </label>
-      <br />
-      <button type="submit" disabled={loading}>
-        {loading ? 'Saving…' : 'Create'}
+    <form onSubmit={handleSubmit} className="card">
+      <h3>Submit a Custom Burger</h3>
+      <div className="formGroup">
+        <label htmlFor="custom-burger-name">Burger name</label>
+        <input
+          id="custom-burger-name"
+          type="text"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={120}
+          required
+        />
+      </div>
+      <div className="formGroup">
+        <label htmlFor="custom-burger-ingredients">Ingredient IDs (comma-separated)</label>
+        <input
+          id="custom-burger-ingredients"
+          type="text"
+          value={ingredientIds}
+          onChange={(event) => setIngredientIds(event.target.value)}
+          placeholder="brioche, beef, cheddar"
+          required
+        />
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <button type="submit" className="btn btnPrimary" disabled={loading}>
+        {loading ? 'Submitting…' : 'Submit for review'}
       </button>
     </form>
-  );
-};
+  )
+}

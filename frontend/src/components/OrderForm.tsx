@@ -7,8 +7,6 @@ export const OrderForm: React.FC = () => {
   const [items, setItems] = useState<OrderRequestItem[]>([]);
   const [productId, setProductId] = useState('');
   const [quantity, setQuantity] = useState('1');
-  const [price, setPrice] = useState('0');
-  const [customIngredients, setCustomIngredients] = useState(''); // CSV
   const [error, setError] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [orderId, setOrderId] = useState<string>('');
@@ -16,17 +14,9 @@ export const OrderForm: React.FC = () => {
   const addItem = () => {
     if (!productId) return;
     const qty = parseInt(quantity, 10) || 1;
-    const p = parseFloat(price) || 0;
-    const ci = customIngredients
-      .split(',')
-      .map(i => i.trim())
-      .filter(Boolean);
-    setItems([...items, { productId, quantity: qty, price: p, customIngredients: ci }]);
-    // reset fields
+    setItems([...items, { productId, quantity: qty }]);
     setProductId('');
     setQuantity('1');
-    setPrice('0');
-    setCustomIngredients('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -38,7 +28,7 @@ export const OrderForm: React.FC = () => {
       setLoading(false);
       return;
     }
-    const order: OrderRequest = { items, total: 0 };
+    const order: OrderRequest = { items };
     try {
       const result = await api.createOrder(order);
       if (result.ok) {
@@ -67,14 +57,6 @@ export const OrderForm: React.FC = () => {
           Qty:
           <input type="number" min="1" value={quantity} onChange={e => setQuantity(e.target.value)} />
         </label>
-        <label style={{ marginLeft: '0.5rem' }}>
-          Price (override if needed):
-          <input type="number" step="0.01" value={price} onChange={e => setPrice(e.target.value)} />
-        </label>
-        <label style={{ marginLeft: '0.5rem' }}>
-          Custom Ingredients (CSV):
-          <input type="text" value={customIngredients} onChange={e => setCustomIngredients(e.target.value)} />
-        </label>
         <button type="button" onClick={addItem} style={{ marginLeft: '0.5rem' }}>
           Add Item
         </button>
@@ -82,7 +64,7 @@ export const OrderForm: React.FC = () => {
       <ul>
         {items.map((it, idx) => (
           <li key={idx}>
-            {it.productId} × {it.quantity} (price: {it.price})
+            {it.productId} × {it.quantity}
           </li>
         ))}
       </ul>

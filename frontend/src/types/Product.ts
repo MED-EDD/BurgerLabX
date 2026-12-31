@@ -8,5 +8,6 @@ export interface Product {
   price: number
   image: string
   category: ProductCategory
+  customIngredientIds?: string[]
 }
 

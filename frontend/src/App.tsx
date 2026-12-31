@@ -16,8 +16,6 @@ import type { User } from './types/User'
 import { api } from './services/api'
 import styles from './styles/AppLayout.module.css'
 
-const DEV_USER_ID = 'dev-user'
-
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageId>('home')
   const [cartItems, setCartItems] = useState<CartItem[]>([])
@@ -105,9 +103,14 @@ export default function App() {
 
   const handleLogout = async () => {
     try {
-      await api.logout()
-    } catch {
-      // Backend not available yet; clear local session anyway.
+      const result = await api.logout()
+      if (!result.ok) {
+        showFeedback(result.message)
+        return
+      }
+    } catch (error) {
+      showFeedback(error instanceof Error ? error.message : 'Logout failed.')
+      return
     }
     setUser(null)
     showFeedback('You have been logged out')
@@ -119,12 +122,11 @@ export default function App() {
     (sum, item) => sum + item.quantity * item.product.price,
     0,
   )
-  const reactionUserId = user?.id || DEV_USER_ID
 
   let pageContent = null
 
   if (currentPage === 'home') {
-    pageContent = <HomePage onNavigate={navigate} onAddToCart={addItem} />
+    pageContent = <HomePage user={user} onNavigate={navigate} onAddToCart={addItem} />
   } else if (currentPage === 'menu') {
     pageContent = <MenuPage onAddToCart={addItem} />
   } else if (currentPage === 'builder') {
@@ -147,7 +149,7 @@ export default function App() {
   } else if (currentPage === 'profile' && user && user.role === 'customer') {
     pageContent = <UserProfilePage user={user} onNavigate={navigate} />
   } else if (currentPage === 'admin' && user && user.role === 'admin') {
-    pageContent = <AdminDashboardPage userId={reactionUserId} />
+    pageContent = <AdminDashboardPage />
   } else {
     pageContent = <LoginPage onLogin={handleLogin} onNavigate={navigate} />
   }

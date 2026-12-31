@@ -38,35 +38,60 @@ public class CustomBurgerService {
 	}
 
 	@Transactional
-	public CustomBurger create(String name, List<String> ingredientIds, String userId) {
-		if (userId == null || userId.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A development user ID is required.");
+	public CustomBurger create(String name, List<String> ingredientIds, String userEmail) {
+		if (ingredientIds == null || ingredientIds.isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select at least one ingredient.");
+		}
+		if (ingredientIds.stream().distinct().count() != ingredientIds.size()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An ingredient can only be selected once.");
 		}
 
-		List<String> safeIngredientIds = ingredientIds == null ? List.of() : ingredientIds;
-		List<Ingredient> ingredients = ingredientRepository.findAllById(safeIngredientIds);
-		if (ingredients.size() != safeIngredientIds.size()) {
+		List<Ingredient> ingredients = ingredientRepository.findAllById(ingredientIds);
+		if (ingredients.size() != ingredientIds.size()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "One or more ingredients were not found.");
 		}
 
-		User creator = userRepository.findById(userId)
-				.orElseGet(() -> userRepository.save(new User(userId)));
+		User creator = userRepository.findByEmailIgnoreCase(userEmail)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Customer account not found."));
 		return customBurgerRepository.save(
-				new CustomBurger(UUID.randomUUID().toString(), name, creator, safeIngredientIds));
+				new CustomBurger(UUID.randomUUID().toString(), name, creator, ingredientIds));
 	}
 
 	public List<CustomBurger> getAll() {
 		return customBurgerRepository.findAll();
 	}
 
+	public List<CustomBurger> getMine(String email) {
+		return customBurgerRepository.findByCreator_EmailIgnoreCase(email);
+	}
+
 	@Transactional
 	public CustomBurger approve(String id) {
 		CustomBurger burger = getBurger(id);
+		requirePending(burger);
 		burger.setStatus("PUBLISHED");
 		return customBurgerRepository.save(burger);
 	}
 
-	public List<PublishedBurger> getPublished(String userId) {
+	@Transactional
+	public CustomBurger reject(String id) {
+		CustomBurger burger = getBurger(id);
+		requirePending(burger);
+		burger.setStatus("REJECTED");
+		return customBurgerRepository.save(burger);
+	}
+
+	@Transactional
+	public void delete(String id) {
+		CustomBurger burger = getBurger(id);
+		reactionRepository.deleteByBurger_Id(burger.getId());
+		customBurgerRepository.delete(burger);
+	}
+
+	public List<PublishedBurger> getPublished(String userEmail) {
+		String userId = userEmail == null || userEmail.isBlank()
+				? null
+				: userRepository.findByEmailIgnoreCase(userEmail).map(User::getId).orElse(null);
 		List<PublishedBurger> published = new ArrayList<>();
 		for (CustomBurger burger : customBurgerRepository.findByStatusIgnoreCase("PUBLISHED")) {
 			published.add(toPublishedBurger(burger, userId));
@@ -107,6 +132,13 @@ public class CustomBurgerService {
 		return total;
 	}
 
+	private void requirePending(CustomBurger burger) {
+		if (!"PENDING".equalsIgnoreCase(burger.getStatus())) {
+			throw new ResponseStatusException(
+					HttpStatus.CONFLICT, "Only pending custom burgers can be reviewed.");
+		}
+	}
+
 	private PublishedBurger toPublishedBurger(CustomBurger burger, String userId) {
 		ReactionType currentReaction = userId == null || userId.isBlank()
 				? null
@@ -118,7 +150,7 @@ public class CustomBurgerService {
 				burger.getId(),
 				burger.getName(),
 				ingredientNames(burger.getIngredientIds()),
-				burger.getCreator().getId(),
+				burger.getCreator().getEmail(),
 				reactionRepository.countByBurger_IdAndType(burger.getId(), ReactionType.LIKE),
 				reactionRepository.countByBurger_IdAndType(burger.getId(), ReactionType.DISLIKE),
 				currentReaction);

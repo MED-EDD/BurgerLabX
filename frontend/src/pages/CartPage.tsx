@@ -47,12 +47,14 @@ export function CartPage({
     try {
       const result = await api.createOrder({
         items: items.map(({ product, quantity }) => ({
-          productId: product.id,
+          ...(product.customIngredientIds
+            ? {
+                customBurgerName: product.name,
+                customIngredientIds: product.customIngredientIds,
+              }
+            : { productId: product.id }),
           quantity,
-          price: product.price,
-          customIngredients: product.id.startsWith('custom') ? product.ingredients : undefined,
         })),
-        total: totalPrice,
       })
 
       if (!result.ok) {

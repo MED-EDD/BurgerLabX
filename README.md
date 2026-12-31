@@ -1,24 +1,31 @@
 # BurgerLabX
 
-A community-driven burger laboratory where users create burgers and the community votes for the best creations. University Computer Science project — frontend prototype built with React and TypeScript.
+BurgerLabX is a community-driven burger shop where customers browse products, build custom burgers, submit creations for review, and react to published community burgers. Administrators manage the catalog, review submissions, and manage orders.
 
-**Concept:** *Create the burger everyone will love.*
+## Technology
 
-## Tech Stack
+- Frontend: React, TypeScript, Vite, Fetch API, CSS Modules
+- Backend: Java 17, Spring Boot 4.2.0, Spring Web MVC, Spring Security, Spring Data JPA, Hibernate
+- Database: PostgreSQL
+- Authentication: BCrypt passwords and server-side HTTP sessions
 
-- **React**
-- **TypeScript**
-- **Vite**
-- **Custom CSS** (CSS modules + global styles)
+## Run locally
 
-## Getting Started
+### PostgreSQL and backend
 
-### Prerequisites
+Create a PostgreSQL database named `BurgerLabX`, then provide connection settings through environment variables. The defaults are `jdbc:postgresql://localhost:5432/BurgerLabX` and database user `postgres`; `DB_PASSWORD` must be set in the environment.
 
-- Node.js 18+ (tested with Node 22)
-- npm
+```bash
+export DB_URL=jdbc:postgresql://localhost:5432/BurgerLabX
+export DB_USERNAME=postgres
+export DB_PASSWORD=<your-local-postgres-password>
+cd backend
+./mvnw spring-boot:run
+```
 
-### Install and run
+The backend listens on port `8883`. Hibernate updates the schema on startup. Set `SESSION_COOKIE_SECURE=true` when serving the backend over HTTPS so the session cookie is sent only over secure connections.
+
+### Frontend
 
 ```bash
 cd frontend
@@ -26,124 +33,78 @@ npm install
 npm run dev
 ```
 
-Open the URL shown in the terminal (usually `http://localhost:5173`).
+Vite runs at `http://localhost:5173`. The API base URL defaults to `http://localhost:8883`; set `VITE_API_BASE_URL` to override it. The backend accepts credentialed requests from the configured frontend origins (`FRONTEND_ORIGINS`).
 
-### Other commands
+### Existing development accounts
+
+These accounts were added to the existing development database before automatic initialization was removed. They remain in that database, but a fresh database will not create them:
+
+| Role | Email | Password |
+|---|---|---|
+| Customer | `customer@burgerlabx.test` | `Customer123!` |
+| Administrator | `admin@burgerlabx.test` | `Admin123!` |
+
+Passwords are stored as BCrypt hashes. The login page does not display these credentials.
+
+## Authentication and permissions
+
+Login establishes a server-side session and returns an HttpOnly, SameSite=Lax session cookie. The frontend sends cookies with API requests and obtains a CSRF token from `GET /api/session/csrf` before state-changing requests. Set `SESSION_COOKIE_SECURE=true` in production over HTTPS.
+
+- Public: read products, ingredients, and published community burgers.
+- CUSTOMER: create and view their own custom burgers, react to published burgers, create orders, and view only their own orders.
+- ADMIN: manage products and ingredients, review or delete custom burgers, and view/update all orders.
+
+The backend enforces these permissions; frontend navigation checks are only for user experience. Unauthenticated protected requests return 401; authenticated requests without the required role return 403.
+
+## API routes
+
+The backend exposes 23 non-authentication API routes:
+
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/products[?category=...]` | Public |
+| GET | `/api/products/{id}` | Public |
+| POST, PUT | `/api/products`, `/api/products/{id}` | ADMIN |
+| DELETE | `/api/products/{id}` | ADMIN |
+| GET | `/api/ingredients[?type=...]` | Public |
+| GET | `/api/ingredients/{id}` | Public |
+| POST, PUT | `/api/ingredients`, `/api/ingredients/{id}` | ADMIN |
+| DELETE | `/api/ingredients/{id}` | ADMIN |
+| GET | `/api/custom-burgers/published` | Public |
+| POST | `/api/custom-burgers` | CUSTOMER |
+| GET | `/api/custom-burgers/mine` | CUSTOMER |
+| GET | `/api/custom-burgers` | ADMIN |
+| PUT | `/api/custom-burgers/{id}/approve`, `/api/custom-burgers/{id}/reject` | ADMIN |
+| DELETE | `/api/custom-burgers/{id}` | ADMIN |
+| PUT, DELETE | `/api/custom-burgers/{id}/reaction` | CUSTOMER |
+| POST | `/api/orders` | CUSTOMER |
+| GET | `/api/orders`, `/api/orders/{id}` | CUSTOMER or ADMIN |
+| PUT | `/api/orders/{id}/status` | ADMIN |
+
+Authentication/session routes are `GET /api/session/csrf`, `POST /api/session/login`, `GET /api/session/login` (current session), and `POST /api/session/logout`.
+
+Orders are priced on the server. Product order items save the product name and purchase-time unit price; custom burger checkout prices the submitted ingredient IDs using current ingredient prices and the fixed builder base price. The frontend total and item prices are not accepted as authoritative values.
+
+## Database data
+
+The backend no longer inserts sample data on startup and does not delete existing records. A fresh database must be populated separately before catalog browsing, login, and checkout can be used. There is no user-registration endpoint.
+
+## Project layout
+
+```text
+frontend/src/                 React UI, types, API service, and local presentation data
+backend/src/main/java/        Spring controllers, services, entities, repositories, and config
+backend/src/main/resources/   Application and profile configuration
+agents-rules/                 Project and course-aligned implementation guidance
+```
+
+## Checks
 
 ```bash
 cd frontend
-npm run build    # Production build
-npm run preview  # Preview production build
-npm run lint     # Run linter
+npm run build
+npm run lint
+
+cd ../backend
+./mvnw package -DskipTests
 ```
-
-## Project Structure
-
-```
-frontend/src/
-├── components/       # Reusable UI components
-│   ├── Navbar.tsx
-│   ├── Footer.tsx
-│   ├── Logo.tsx
-│   ├── ProductCard.tsx
-│   ├── ProductList.tsx
-│   ├── IngredientSelector.tsx
-│   ├── BurgerPreview.tsx
-│   ├── PriceSummary.tsx
-│   ├── BurgerOfTheWeek.tsx
-│   ├── CommunityBurgerCard.tsx
-│   ├── WhyBurgerLabX.tsx
-│   └── StarRating.tsx
-├── pages/            # View components (switched by App state)
-│   ├── HomePage.tsx
-│   ├── MenuPage.tsx
-│   ├── BurgerBuilderPage.tsx
-│   ├── CartPage.tsx
-│   ├── LoginPage.tsx
-│   ├── UserProfilePage.tsx
-│   └── AdminDashboardPage.tsx
-├── data/             # Temporary data (replaceable with API)
-│   ├── products.ts
-│   ├── ingredients.ts
-│   └── communityBurgers.ts
-├── types/            # TypeScript interfaces
-│   ├── Product.ts
-│   ├── Ingredient.ts
-│   ├── CommunityBurger.ts
-│   ├── Cart.ts
-│   ├── User.ts
-│   └── Page.ts
-├── services/         # API layer (prepared for Spring Boot)
-│   └── api.ts
-└── styles/           # Global CSS and layout styles
-```
-
-## Views (useState navigation)
-
-Navigation is handled in `App.tsx` with `useState` (`currentPage`) and `onNavigate` callbacks. No React Router.
-
-| Page ID   | Component           | Description                          |
-|-----------|---------------------|--------------------------------------|
-| `home`    | Home                | Hero, burger of the week, community grid |
-| `menu`    | Menu                | Product list with add to cart        |
-| `builder` | Burger Builder      | Customize burger with live pricing   |
-| `cart`    | Cart                | Cart items, quantity, checkout       |
-| `login`   | Login               | Login form (POST ready for backend)  |
-| `profile` | User Profile        | Customer account and order history   |
-| `admin`   | Admin Dashboard     | Admin product and order management   |
-
-## Features
-
-### Homepage
-- Full-screen hero with community-focused messaging
-- Burger of the Week spotlight
-- Top 6 community burgers grid with ratings and likes
-- Why BurgerLabX feature cards
-
-### Burger Builder
-- Select bread, meat, cheese, sauces, and extras
-- Price updates dynamically with React state
-- Visual burger preview built from selected layers
-- Sibling components communicate through the parent page via props
-
-### Shopping Cart
-- Add products from Menu
-- Add custom burgers from the Builder
-- Update quantity, remove items, see total price
-- Toast feedback when items are added, removed, or cart is cleared
-
-### User Feedback
-A simple toast notification appears when:
-- A product is added to the cart
-- An item is removed from the cart
-- The cart is cleared
-- Checkout is clicked (placeholder message until backend exists)
-
-## State Management
-
-- **App state** — current page, cart, user, and toast feedback (`useState` in `App.tsx`)
-- **Props / callbacks** — shared data and navigation passed to child views
-- **Local state** — form inputs and burger builder selections (`useState`)
-
-## Backend Integration (Future)
-
-This repository is currently **frontend-only**.
-
-`frontend/src/services/api.ts` keeps the API method contracts as placeholders (they throw until a backend is wired). No live HTTP calls are made.
-
-Planned integration points:
-- Login authentication
-- Fetch products and ingredients from API
-- Submit orders on checkout
-- Load user profile and order history
-- Admin product and order management
-
-## Design
-
-- **Style:** Premium futuristic burger laboratory
-- **Colors:** White, light gray, dark gray
-- **Accents:** Orange (actions), green (fresh), red (spicy/special)
-
-## Authors
-
-University Computer Science Project
